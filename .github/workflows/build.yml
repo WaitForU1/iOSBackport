@@ -1,0 +1,35 @@
+name: Build Backport Check (RootHide)
+'on': workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  deb:
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install RootHide Theos and SDK
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          brew install ldid xz dpkg
+          git clone --depth 1 --recursive --shallow-submodules https://github.com/roothide/theos.git "$THEOS"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdk-source"
+          git -C "$RUNNER_TEMP/sdk-source" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$THEOS/sdks"
+          cp -R "$RUNNER_TEMP/sdk-source/iPhoneOS16.5.sdk" "$THEOS/sdks/"
+      - name: Build and inspect package
+        run: |
+          make package FINALPACKAGE=1 TARGET=iphone:clang:16.5:16.0 THEOS_PACKAGE_SCHEME=roothide
+          dpkg-deb -I packages/*.deb
+          dpkg-deb -c packages/*.deb
+          test "$(dpkg-deb -f packages/*.deb Architecture)" = iphoneos-arm64e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Backport-RootHide
+          path: packages/*.deb
+          if-no-files-found: error

@@ -1,0 +1,9 @@
+Package: local.backport.check
+Name: Backport Check
+Version: 0.1.0
+Architecture: iphoneos-arm64e
+Description: Check App Store minimum iOS versions from Settings.
+Maintainer: Backport Check
+Author: Backport Check
+Section: Tweaks
+Depends: firmware (>= 16.0), preferenceloader
